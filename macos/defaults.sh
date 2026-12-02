@@ -19,6 +19,7 @@ SCREENSHOTS_FOLDER="${HOME}/Screenshots"
 # - Terminal
 # - Activity Monitor
 # - Software Updates
+# - Rex
 
 osascript -e 'tell application "System Preferences" to quit'
 
@@ -371,6 +372,14 @@ defaults write com.apple.commerce AutoUpdate -bool true
 
 # Allow the App Store to reboot machine on macOS updates
 defaults write com.apple.commerce AutoUpdateRestartRequired -bool true
+
+###############################################################################
+# Rex                                                                         #
+###############################################################################
+
+# Show tabs vertically in a sidebar on the left (Settings > Interface > Toolbar)
+defaults write com.superlogical.rex Workspace.tabStyle -string "vertical"
+defaults write com.superlogical.rex Workspace.sidebarPosition -string "left"
 
 ###############################################################################
 # Kill affected applications                                                  #
