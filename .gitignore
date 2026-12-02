@@ -13,3 +13,6 @@ config/opencode/service.json
 
 # gh login state (written by `gh auth`; tokens live in the keychain)
 config/gh/hosts.yml
+
+# helix grammars/queries (fetched by `hx --grammar fetch/build`)
+config/helix/runtime/

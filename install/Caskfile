@@ -1,7 +1,6 @@
 # Dev/terminals
 cask "claude-code@latest"
 cask "devutils"
-cask "docker-desktop"
 cask "gcloud-cli"
 cask "ghostty"
 cask "podman-desktop"
@@ -18,6 +17,7 @@ cask "obsidian"
 cask "proton-drive"
 
 # Comms
+cask "discord"
 cask "microsoft-teams"
 cask "proton-mail-bridge"
 cask "protonvpn"
@@ -27,7 +27,6 @@ cask "zoom"
 
 # System
 cask "openlogi"
-cask "opensuperwhisper"
 cask "pangolin"
 cask "pgadmin4"
 cask "virtualbox"
