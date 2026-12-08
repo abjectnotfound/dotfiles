@@ -4,4 +4,4 @@
 [github]
 	user = alex-ciavarra_innoai
 [core]
-	sshCommand = ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes
+	sshCommand = ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o ControlPath=~/.ssh/cm-rigorai-%C

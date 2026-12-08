@@ -8,7 +8,7 @@
 	user = abjectnotfound
 
 [core]
-	sshCommand = ssh -i ~/.ssh/id_ed25519_abjectnotfound -o IdentitiesOnly=yes
+	sshCommand = ssh -i ~/.ssh/id_ed25519_abjectnotfound -o IdentitiesOnly=yes -o ControlPath=~/.ssh/cm-abjectnotfound-%C
 	excludesfile = ~/.config/git/ignore
 	editor = nvim
 	filemode = false
