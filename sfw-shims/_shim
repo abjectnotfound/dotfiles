@@ -5,7 +5,7 @@
 # sfw launches the wrapped command in a fresh session, so that command loses the
 # controlling terminal and interactive prompts die with ENOTTY. Work around it by
 # keeping this session: start sfw's proxy with a throwaway command, adopt the env
-# sfw hands its wrapped commands, then exec the real <tool> here. If the proxy
+# sfw hands its wrapped commands, then run the real <tool> here. If the proxy
 # never comes up, fall back to plain `sfw <tool>` — the firewall stays on either way.
 shim_dir=$(cd "$(dirname "$0")" && pwd)
 PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$shim_dir" | paste -sd: -)
@@ -15,10 +15,29 @@ tool=$(basename "$0")
 
 envfile=$(mktemp "${TMPDIR:-/tmp}/sfw-shim.XXXXXX") || exec sfw "$tool" "$@"
 
-# sfw keeps its proxy up while its wrapped command runs; $$ survives the exec
-# below, so the throwaway outlives <tool> and tears the proxy down after it.
-sfw sh -c 'export -p > "$1.tmp"; mv "$1.tmp" "$1"; while [ ! -e "$1.stop" ] && kill -0 "$2" 2>/dev/null; do sleep 1; done; rm -f "$1" "$1.tmp" "$1.stop"' sh "$envfile" "$$" </dev/null &
+# The throwaway holds the proxy open until this shim is done, then tears it down.
+# It is signalled by a .stop file, not by kill -0 alone: callers that read our
+# output before reaping us (pipx probes `uv --version` that way) would deadlock —
+# the throwaway holds the captured pipes open, and the unreaped zombie keeps
+# kill -0 succeeding, so the pipes would never EOF.
+sfw sh -c 'export -p > "$1.tmp"; mv "$1.tmp" "$1"; while [ ! -e "$1.stop" ] && kill -0 "$2" 2>/dev/null; do sleep 0.2; done; rm -f "$1" "$1.tmp" "$1.stop"' sh "$envfile" "$$" </dev/null &
 proxy=$!
+
+# .stop must outlive the throwaway's exit check (it rm's the files itself), so
+# clean up only once the throwaway is gone — otherwise it would keep waiting.
+cleanup() {
+  touch "$envfile.stop" 2>/dev/null
+  n=0
+  while kill -0 "$proxy" 2>/dev/null && [ "$n" -lt 25 ]; do
+    sleep 0.2
+    n=$((n + 1))
+  done
+  rm -f "$envfile" "$envfile.tmp" "$envfile.stop"
+}
+trap 'rc=$?; cleanup; exit $rc' 0
+trap 'exit 129' 1
+trap 'exit 130' 2
+trap 'exit 143' 15
 
 i=0
 while [ ! -s "$envfile" ] && kill -0 "$proxy" 2>/dev/null && [ "$i" -lt 600 ]; do
@@ -28,9 +47,10 @@ done
 
 if [ -s "$envfile" ] && . "$envfile"; then
   rm -f "$envfile"
-  exec "$tool" "$@"
+  "$tool" "$@"
+  exit $?
 fi
 
 # sfw never handed over its env: fall back to plain wrapping.
-touch "$envfile.stop" 2>/dev/null
+cleanup
 exec sfw "$tool" "$@"
