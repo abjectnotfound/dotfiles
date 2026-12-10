@@ -48,5 +48,7 @@
     "allow": [
       "mcp__codegraph__*"
     ]
-  }
+  },
+  "tui": "fullscreen",
+  "agentPushNotifEnabled": true
 }
