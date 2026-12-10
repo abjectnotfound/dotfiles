@@ -21,8 +21,10 @@ cask "discord"
 cask "microsoft-teams"
 cask "proton-mail-bridge"
 cask "protonvpn"
+cask "signal"
 cask "slack"
 cask "webex"
+cask "whatsapp"
 cask "zoom"
 
 # System

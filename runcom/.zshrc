@@ -71,6 +71,10 @@ export PATH="$PATH:$GOPATH/bin"
 export PATH="$PATH:$HOME/.local/share/nvim/mason/bin"
 export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
 
+if [ -n "$REX_BIN_DIR" ]; then
+    export PATH="$REX_BIN_DIR:$PATH"
+fi
+
 # GPG agent
 GPG_TTY=$(tty)
 export GPG_TTY
