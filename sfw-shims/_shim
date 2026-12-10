@@ -1,8 +1,36 @@
 #!/bin/sh
 # Route a package manager through Socket Firewall (sfw).
-# Symlink this as <tool>; the shim dir is stripped from PATH so sfw runs the real <tool>.
+# Symlink this as <tool>; the shim dir is stripped from PATH so the real <tool> runs.
+#
+# sfw launches the wrapped command in a fresh session, so that command loses the
+# controlling terminal and interactive prompts die with ENOTTY. Work around it by
+# keeping this session: start sfw's proxy with a throwaway command, adopt the env
+# sfw hands its wrapped commands, then exec the real <tool> here. If the proxy
+# never comes up, fall back to plain `sfw <tool>` — the firewall stays on either way.
 shim_dir=$(cd "$(dirname "$0")" && pwd)
 PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$shim_dir" | paste -sd: -)
 export PATH
 command -v sfw >/dev/null || { echo "sfw-shim: sfw not found on PATH" >&2; exit 127; }
-exec sfw "$(basename "$0")" "$@"
+tool=$(basename "$0")
+
+envfile=$(mktemp "${TMPDIR:-/tmp}/sfw-shim.XXXXXX") || exec sfw "$tool" "$@"
+
+# sfw keeps its proxy up while its wrapped command runs; $$ survives the exec
+# below, so the throwaway outlives <tool> and tears the proxy down after it.
+sfw sh -c 'export -p > "$1.tmp"; mv "$1.tmp" "$1"; while [ ! -e "$1.stop" ] && kill -0 "$2" 2>/dev/null; do sleep 1; done; rm -f "$1" "$1.tmp" "$1.stop"' sh "$envfile" "$$" </dev/null &
+proxy=$!
+
+i=0
+while [ ! -s "$envfile" ] && kill -0 "$proxy" 2>/dev/null && [ "$i" -lt 600 ]; do
+  sleep 0.05
+  i=$((i + 1))
+done
+
+if [ -s "$envfile" ] && . "$envfile"; then
+  rm -f "$envfile"
+  exec "$tool" "$@"
+fi
+
+# sfw never handed over its env: fall back to plain wrapping.
+touch "$envfile.stop" 2>/dev/null
+exec sfw "$tool" "$@"
